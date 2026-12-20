@@ -3,6 +3,8 @@ import {
   createEmptyApplicationForm,
   type ApplicationFormData,
 } from '../../types/applicationForm';
+import { normalizeDateOfBirth } from '../../utils/dateOfBirth';
+import { loadImage } from '../../utils/imagePreprocessing';
 
 /**
  * Extracts base64 data and mimeType from a data URL
@@ -16,6 +18,37 @@ const parseDataUrl = (dataUrl: string): { mimeType: string; data: string } => {
     mimeType: match[1],
     data: match[2],
   };
+};
+
+const createZoomCrop = (
+  image: HTMLImageElement,
+  region: { x: number; y: number; width: number; height: number }
+): { mimeType: string; data: string } => {
+  const sourceX = Math.round(image.naturalWidth * region.x);
+  const sourceY = Math.round(image.naturalHeight * region.y);
+  const sourceWidth = Math.round(image.naturalWidth * region.width);
+  const sourceHeight = Math.round(image.naturalHeight * region.height);
+  const scale = 3;
+  const canvas = document.createElement('canvas');
+  canvas.width = sourceWidth * scale;
+  canvas.height = sourceHeight * scale;
+
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('Could not prepare zoomed form details for recognition.');
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = 'high';
+  context.drawImage(
+    image,
+    sourceX,
+    sourceY,
+    sourceWidth,
+    sourceHeight,
+    0,
+    0,
+    canvas.width,
+    canvas.height
+  );
+  return parseDataUrl(canvas.toDataURL('image/jpeg', 0.95));
 };
 
 const parseApplicationFormResponse = (response: string): ApplicationFormData => {
@@ -63,15 +96,34 @@ const normalizeApplicationFields = (source: Record<string, unknown>): Applicatio
     const value = source[key];
     if (typeof value === 'string') {
       const trimmedValue = value.trim();
-      formData[key] = 'options' in field
-        ? field.options.find(
-            (option) => option.toLocaleLowerCase('en') === trimmedValue.toLocaleLowerCase('en')
-          ) ?? ''
-        : trimmedValue.replace(/[a-z]/g, (letter) => letter.toUpperCase());
+      if (key === 'dateOfBirth') {
+        formData[key] = normalizeDateOfBirth(trimmedValue);
+      } else if ('options' in field) {
+        const normalizedValue = trimmedValue.toLocaleLowerCase('en');
+        const matchedOption = field.options.find(
+          (option) => option.toLocaleLowerCase('en') === normalizedValue
+        );
+        if (matchedOption) {
+          formData[key] = matchedOption;
+        } else if (key === 'center') {
+          const centerAliases: Record<string, string[]> = {
+            GAMPAHA: ['ගම්පහ'],
+            NUGEGODA: ['නුගේගොඩ', 'නූගේගොඩ'],
+            RATHNAPURA: ['රත්නපුර', 'රත්නපුරය'],
+          };
+          formData[key] = Object.entries(centerAliases).find(([, aliases]) =>
+            aliases.some((alias) => trimmedValue.includes(alias))
+          )?.[0] ?? '';
+        }
+      } else {
+        formData[key] = trimmedValue.replace(/[a-z]/g, (letter) => letter.toUpperCase());
+      }
     } else if (typeof value === 'number' || typeof value === 'boolean') {
-      formData[key] = 'options' in field
-        ? ''
-        : String(value);
+      formData[key] = key === 'dateOfBirth'
+        ? normalizeDateOfBirth(String(value))
+        : 'options' in field
+          ? ''
+          : String(value);
     }
   }
   return formData;
@@ -106,19 +158,25 @@ export const extractApplicationFormWithGemini = async (
   }
 
   const { mimeType, data } = parseDataUrl(imageDataUrl);
+  const image = await loadImage(imageDataUrl);
+  const centerCrop = createZoomCrop(image, { x: 0.51, y: 0.18, width: 0.47, height: 0.075 });
+  const lowerChoicesCrop = createZoomCrop(image, { x: 0.16, y: 0.58, width: 0.37, height: 0.18 });
 
   const prompt = `Read this application form. The printed form layout is fixed. Extract the handwritten answer for each field below. The form contains Sinhala and English.
+
+The images are provided in this order: full form, enlarged top exam/class center boxes, enlarged lower choice area containing Q10-Q12. Use the enlarged center crop for the center selection. In the lower crop, read the printed question labels and use Q11 for study section and Q12 for previous attendance; do not confuse them with the Q10 gender boxes.
 
 Rules:
 - Return exactly one JSON object with the keys shown below. Every value must be a string; use "" when a field is blank, unclear, or not selected.
 - If the page is an unfilled template, still return the complete JSON object with every value set to "".
 - Copy handwriting faithfully. Keep Sinhala in Sinhala script, English in Latin script, and preserve digits exactly.
+- For Q4 date of birth, read the printed boxes in their shown order: four year digits, two month digits, two day digits. Return it exactly as YYYY / MM / DD. If any date digit is unclear, return "".
 - Return every English alphabetic answer in UPPERCASE. Keep Sinhala checkbox labels unchanged.
-- For the Exam / Class Center and A/L Exam Attempt fields, inspect the inside of every option box. Treat any handwritten ink inside a box as selected, including a tick, cross, dot, short stroke, partial fill, or scribble; do not require a conventional tick. Ignore marks outside the box. If exactly one option box contains a mark, return that option even when the mark is faint or irregular. If none or multiple boxes contain marks, return "".
+- For the Exam / Class Center, Q11 study section, and Q12 attendance, inspect every option box in its enlarged crop. A tick may extend beyond the box border: count it if its strokes enter or cross the box. Any other ink inside a box (cross, dot, short stroke, partial fill, or scribble) also counts; do not require a conventional tick. Ignore unrelated marks that do not touch a box. If exactly one box is marked, return its printed option; if no boxes or multiple boxes are marked, return "".
 - For other checkbox choices, return only the clearly selected printed option. If no box is clearly selected, return "".
 - Do not infer answers from nearby fields. Do not include printed questions as answers.
 - Exclude the signature and the date beside the signature at the bottom. Keep the date of birth field (Q4).
-- Map fields: top exam/class center (Nugegoda, Gampaha, or Rathnapura); Q1 full name; Q2 address; Q3 school; Q4 date of birth; Q5 district or area; Q6 phone and WhatsApp numbers; Q7 guardian name; Q8 guardian phone number; Q9 national ID number; Q10 gender (ස්ත්‍රී or පුරුෂ); Q11 A/L exam attempt (1st Shy, 2nd Shy, or 3rd Shy); A/L study section (විද්‍යා අංශය or ගණිත අංශය); Q12 whether the student attended classes at this institute before (ඔව් or නැත).
+- Map fields: top exam/class center from left to right (GAMPAHA / ගම්පහ, NUGEGODA / නුගේගොඩ, RATHNAPURA / රත්නපුර); Q1 full name; Q2 address; Q3 school; Q4 date of birth; Q5 district or area; Q6 phone and WhatsApp numbers; Q7 guardian name; Q8 guardian phone number; Q9 national ID number; Q10 gender (ස්ත්‍රී or පුරුෂ); Q11 A/L study section from left to right (විද්‍යා අංශය or ගණිත අංශය); Q12 previous attendance at this institute from left to right (ඔව් or නැත).
 
 JSON keys and exact shape:
 ${JSON.stringify(createEmptyApplicationForm())}`;
@@ -134,6 +192,10 @@ ${JSON.stringify(createEmptyApplicationForm())}`;
               data,
             },
           },
+          { text: 'Enlarged exam/class center options:' },
+          { inlineData: centerCrop },
+          { text: 'Enlarged lower choice area (read the labels to distinguish Q10, Q11, and Q12):' },
+          { inlineData: lowerChoicesCrop },
         ],
       },
     ],
@@ -158,7 +220,7 @@ ${JSON.stringify(createEmptyApplicationForm())}`;
   } | null = null;
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey.trim())}`;
   const controller = new AbortController();
-  const timeoutId = window.setTimeout(() => controller.abort(), 20_000);
+  const timeoutId = window.setTimeout(() => controller.abort(), 30_000);
   try {
     const response = await fetch(endpoint, {
       method: 'POST',
@@ -179,7 +241,7 @@ ${JSON.stringify(createEmptyApplicationForm())}`;
     responseData = await response.json();
   } catch (error) {
     if (controller.signal.aborted) {
-      throw new Error('Gemini 3.1 Flash-Lite is taking longer than 20 seconds. Please try again shortly.');
+      throw new Error('Gemini 3.1 Flash-Lite is taking longer than 30 seconds. Please try again shortly.');
     }
     throw error;
   } finally {

@@ -15,8 +15,7 @@ const FIELD_COLUMNS = [
   ['guardianName', 'Guardian Name (Q7)'],
   ['guardianPhone', 'Guardian Phone Number (Q8)'],
   ['gender', 'Gender (Q10)'],
-  ['examAttempt', 'A/L Exam Attempt (Q11)'],
-  ['studySection', 'A/L Study Section'],
+  ['studySection', 'A/L Study Section (Q11)'],
   ['attendedBefore', 'Attended Classes at This Institute Before? (Q12)'],
 ];
 

@@ -5,6 +5,7 @@ import {
   type ApplicationFieldKey,
   type ApplicationFormData,
 } from '../types/applicationForm';
+import { formatDateOfBirthInput } from '../utils/dateOfBirth';
 
 interface ApplicationFormReviewProps {
   data: ApplicationFormData;
@@ -87,7 +88,15 @@ export const ApplicationFormReview: React.FC<ApplicationFormReviewProps> = ({
             <input
               type="text"
               value={data[field.key]}
-              onChange={(event) => onChange(field.key, event.target.value.toUpperCase())}
+              onChange={(event) => onChange(
+                field.key,
+                field.key === 'dateOfBirth'
+                  ? formatDateOfBirthInput(event.target.value)
+                  : event.target.value.toUpperCase()
+              )}
+              placeholder={field.key === 'dateOfBirth' ? 'YYYY / MM / DD' : undefined}
+              inputMode={field.key === 'dateOfBirth' ? 'numeric' : undefined}
+              maxLength={field.key === 'dateOfBirth' ? 14 : undefined}
               className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-normal text-slate-800 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
             />
           )}
