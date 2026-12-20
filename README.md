@@ -6,13 +6,17 @@ A web app for scanning the same handwritten application form, reviewing and edit
 
 The Gemini Vision model reads the fixed form fields and returns an editable review form:
 
-- Center name and center city
+- Exam/class center: Nugegoda, Gampaha or Rathnapura
 - Q1 full name, Q2 address, Q3 school, Q4 date of birth
-- Q5 residential city, Q6 residential district
-- Q7 phone and WhatsApp numbers
-- Q8 national ID number, Q9 Chemistry with Charitha logging number
-- Q10 A/L study section, Q11 gender, Q12 Digital ID Card status, Q13 A/L attempt
-- Q14 additional written response
+- Q5 district / area
+- Q6 phone and WhatsApp numbers
+- Q7 guardian name
+- Q8 guardian phone number
+- Q9 national ID number
+- Q10 gender, Q11 A/L exam attempt
+- A/L study section: Science or Maths
+- Q12 whether classes were attended at this institute before
+- All English handwritten text is returned in capital letters
 
 Signature and the date beside the signature are excluded. Date of birth is included. Checkbox answers that are unclear or not marked remain blank for manual review.
 

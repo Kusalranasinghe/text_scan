@@ -3,23 +3,21 @@ const SPREADSHEET_ID_PROPERTY = 'SPREADSHEET_ID';
 const SHEET_NAME = 'Applications';
 
 const FIELD_COLUMNS = [
-  ['centerName', 'Center Name'],
-  ['centerCity', 'Center City'],
+  ['center', 'Exam / Class Center'],
   ['fullName', 'Full Name (Q1)'],
   ['address', 'Address (Q2)'],
   ['school', 'School (Q3)'],
   ['dateOfBirth', 'Date of Birth (Q4)'],
-  ['residentialCity', 'Residential City (Q5)'],
-  ['residentialDistrict', 'Residential District (Q6)'],
-  ['phoneNumber', 'Phone Number (Q7)'],
-  ['whatsappNumber', 'WhatsApp Number (Q7)'],
-  ['nationalId', 'National ID Number (Q8)'],
-  ['loggingNumber', 'Chemistry with Charitha Logging Number (Q9)'],
-  ['studySection', 'A/L Study Section (Q10)'],
-  ['gender', 'Gender (Q11)'],
-  ['digitalIdCard', 'Digital ID Card Created? (Q12)'],
-  ['examAttempt', 'A/L Exam Attempt (Q13)'],
-  ['additionalAnswer', 'Additional Written Response (Q14)'],
+  ['residentialDistrict', 'District / Area (Q5)'],
+  ['phoneNumber', 'Phone Number (Q6)'],
+  ['whatsappNumber', 'WhatsApp Number (Q6)'],
+  ['nationalId', 'National ID Number (Q9)'],
+  ['guardianName', 'Guardian Name (Q7)'],
+  ['guardianPhone', 'Guardian Phone Number (Q8)'],
+  ['gender', 'Gender (Q10)'],
+  ['examAttempt', 'A/L Exam Attempt (Q11)'],
+  ['studySection', 'A/L Study Section'],
+  ['attendedBefore', 'Attended Classes at This Institute Before? (Q12)'],
 ];
 
 function setup() {

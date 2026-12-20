@@ -59,7 +59,7 @@ export const ApplicationFormReview: React.FC<ApplicationFormReviewProps> = ({
         <label
           key={field.key}
           className={`block text-xs font-semibold text-slate-700 ${
-            field.key === 'address' || field.key === 'additionalAnswer' || field.key === 'loggingNumber'
+            field.key === 'address'
               ? 'sm:col-span-2'
               : ''
           }`}
@@ -76,18 +76,18 @@ export const ApplicationFormReview: React.FC<ApplicationFormReviewProps> = ({
                 <option key={option} value={option}>{option}</option>
               ))}
             </select>
-          ) : field.key === 'address' || field.key === 'additionalAnswer' ? (
+          ) : field.key === 'address' ? (
             <textarea
               value={data[field.key]}
-              onChange={(event) => onChange(field.key, event.target.value)}
-              rows={field.key === 'address' ? 2 : 3}
+              onChange={(event) => onChange(field.key, event.target.value.toUpperCase())}
+              rows={2}
               className="mt-1.5 w-full resize-y rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-normal text-slate-800 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
             />
           ) : (
             <input
               type="text"
               value={data[field.key]}
-              onChange={(event) => onChange(field.key, event.target.value)}
+              onChange={(event) => onChange(field.key, event.target.value.toUpperCase())}
               className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-normal text-slate-800 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
             />
           )}

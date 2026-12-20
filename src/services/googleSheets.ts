@@ -62,7 +62,10 @@ export const submitApplicationToGoogleSheets = (
     requestId,
     token: token.trim(),
     fields: Object.fromEntries(
-      APPLICATION_FORM_FIELDS.map(({ key }) => [key, fields[key].trim()])
+      APPLICATION_FORM_FIELDS.map(({ key }) => [
+        key,
+        fields[key].trim().replace(/[a-z]/g, (letter) => letter.toUpperCase()),
+      ])
     ),
   };
   const input = document.createElement('input');

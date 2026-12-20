@@ -64,8 +64,10 @@ const normalizeApplicationFields = (source: Record<string, unknown>): Applicatio
     if (typeof value === 'string') {
       const trimmedValue = value.trim();
       formData[key] = 'options' in field
-        ? field.options.find((option) => option === trimmedValue) ?? ''
-        : trimmedValue;
+        ? field.options.find(
+            (option) => option.toLocaleLowerCase('en') === trimmedValue.toLocaleLowerCase('en')
+          ) ?? ''
+        : trimmedValue.replace(/[a-z]/g, (letter) => letter.toUpperCase());
     } else if (typeof value === 'number' || typeof value === 'boolean') {
       formData[key] = 'options' in field
         ? ''
@@ -111,10 +113,12 @@ Rules:
 - Return exactly one JSON object with the keys shown below. Every value must be a string; use "" when a field is blank, unclear, or not selected.
 - If the page is an unfilled template, still return the complete JSON object with every value set to "".
 - Copy handwriting faithfully. Keep Sinhala in Sinhala script, English in Latin script, and preserve digits exactly.
-- For checkbox choices, return only the selected printed option. If no box is clearly selected, return "".
+- Return every English alphabetic answer in UPPERCASE. Keep Sinhala checkbox labels unchanged.
+- For the Exam / Class Center and A/L Exam Attempt fields, inspect the inside of every option box. Treat any handwritten ink inside a box as selected, including a tick, cross, dot, short stroke, partial fill, or scribble; do not require a conventional tick. Ignore marks outside the box. If exactly one option box contains a mark, return that option even when the mark is faint or irregular. If none or multiple boxes contain marks, return "".
+- For other checkbox choices, return only the clearly selected printed option. If no box is clearly selected, return "".
 - Do not infer answers from nearby fields. Do not include printed questions as answers.
 - Exclude the signature and the date beside the signature at the bottom. Keep the date of birth field (Q4).
-- Map fields: Center Name; Center City; Q1 full name; Q2 address; Q3 school; Q4 date of birth; Q5 residential city; Q6 residential district; Q7 phone and WhatsApp numbers; Q8 national ID number; Q9 Chemistry with Charitha logging number; Q10 A/L study section (විද්‍යා අංශය or ගණිත අංශය); Q11 gender (ස්ත්‍රී or පුරුෂ); Q12 Digital ID Card created (ඔව් or නැත); Q13 A/L exam attempt (1st Shy, 2nd Shy, or 3rd Shy); Q14 additional written response.
+- Map fields: top exam/class center (Nugegoda, Gampaha, or Rathnapura); Q1 full name; Q2 address; Q3 school; Q4 date of birth; Q5 district or area; Q6 phone and WhatsApp numbers; Q7 guardian name; Q8 guardian phone number; Q9 national ID number; Q10 gender (ස්ත්‍රී or පුරුෂ); Q11 A/L exam attempt (1st Shy, 2nd Shy, or 3rd Shy); A/L study section (විද්‍යා අංශය or ගණිත අංශය); Q12 whether the student attended classes at this institute before (ඔව් or නැත).
 
 JSON keys and exact shape:
 ${JSON.stringify(createEmptyApplicationForm())}`;
