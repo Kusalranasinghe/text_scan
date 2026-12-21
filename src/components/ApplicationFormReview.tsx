@@ -7,6 +7,11 @@ import {
 } from '../types/applicationForm';
 import { formatDateOfBirthInput } from '../utils/dateOfBirth';
 
+const REVIEW_FIELDS = [
+  ...APPLICATION_FORM_FIELDS.filter((field) => field.key === 'formNumber'),
+  ...APPLICATION_FORM_FIELDS.filter((field) => field.key !== 'formNumber'),
+];
+
 interface ApplicationFormReviewProps {
   data: ApplicationFormData;
   hasGoogleSheetsConnection: boolean;
@@ -56,7 +61,7 @@ export const ApplicationFormReview: React.FC<ApplicationFormReviewProps> = ({
     </div>
 
     <div className="grid grid-cols-1 gap-4 bg-slate-50/50 p-5 sm:grid-cols-2 sm:gap-4 sm:p-7">
-      {APPLICATION_FORM_FIELDS.map((field) => (
+      {REVIEW_FIELDS.map((field) => (
         <label
           key={field.key}
           className={`block text-xs font-semibold text-slate-700 ${

@@ -17,6 +17,7 @@ const FIELD_COLUMNS = [
   ['gender', 'Gender (Q10)'],
   ['studySection', 'A/L Study Section (Q11)'],
   ['attendedBefore', 'Attended Classes at This Institute Before? (Q12)'],
+  ['formNumber', 'Form Number (top-right box)'],
 ];
 
 function setup() {
@@ -42,12 +43,22 @@ function setup() {
     sheet = spreadsheet.getSheets()[0];
     sheet.setName(SHEET_NAME);
   }
+  const expectedHeaders = ['Submitted At'].concat(FIELD_COLUMNS.map(function (field) {
+    return field[1];
+  }));
   if (sheet.getLastRow() === 0) {
-    sheet.appendRow(['Submitted At'].concat(FIELD_COLUMNS.map(function (field) {
-      return field[1];
-    })));
+    sheet.appendRow(expectedHeaders);
     sheet.setFrozenRows(1);
     sheet.getRange(1, 1, 1, FIELD_COLUMNS.length + 1).setFontWeight('bold');
+  } else {
+    const existingHeaders = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+    expectedHeaders.forEach(function (header) {
+      if (existingHeaders.indexOf(header) === -1) {
+        const newColumn = sheet.getLastColumn() + 1;
+        sheet.getRange(1, newColumn).setValue(header).setFontWeight('bold');
+        existingHeaders.push(header);
+      }
+    });
   }
 
   Logger.log('APP_SCRIPT_TOKEN=' + token);

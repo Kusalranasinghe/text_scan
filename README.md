@@ -15,6 +15,7 @@ The Gemini Vision model reads the fixed form fields and returns an editable revi
 - Q9 national ID number
 - Q10 gender, Q11 A/L study section: Science or Maths
 - Q12 whether classes were attended at this institute before
+- Form Number handwritten in the top-right white box
 - All English handwritten text is returned in capital letters
 
 Signature and the date beside the signature are excluded. Date of birth is included. Checkbox answers that are unclear or not marked remain blank for manual review.

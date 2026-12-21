@@ -33,6 +33,7 @@ export const APPLICATION_FORM_FIELDS = [
     kind: 'choice',
     options: ['ඔව්', 'නැත'],
   },
+  { key: 'formNumber', label: 'Form Number (top-right box)', kind: 'text' },
 ] as const;
 
 export type ApplicationFieldKey = (typeof APPLICATION_FORM_FIELDS)[number]['key'];

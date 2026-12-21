@@ -161,15 +161,17 @@ export const extractApplicationFormWithGemini = async (
   const image = await loadImage(imageDataUrl);
   const centerCrop = createZoomCrop(image, { x: 0.51, y: 0.18, width: 0.47, height: 0.075 });
   const lowerChoicesCrop = createZoomCrop(image, { x: 0.16, y: 0.58, width: 0.37, height: 0.18 });
+  const formNumberCrop = createZoomCrop(image, { x: 0.74, y: 0.01, width: 0.255, height: 0.06 });
 
   const prompt = `Read this application form. The printed form layout is fixed. Extract the handwritten answer for each field below. The form contains Sinhala and English.
 
-The images are provided in this order: full form, enlarged top exam/class center boxes, enlarged lower choice area containing Q10-Q12. Use the enlarged center crop for the center selection. In the lower crop, read the printed question labels and use Q11 for study section and Q12 for previous attendance; do not confuse them with the Q10 gender boxes.
+The images are provided in this order: full form, enlarged top exam/class center boxes, enlarged lower choice area containing Q10-Q12, enlarged top-right Form Number box. Use the enlarged center crop for the center selection, the lower crop for Q10-Q12, and the final crop to read the handwritten Form Number.
 
 Rules:
 - Return exactly one JSON object with the keys shown below. Every value must be a string; use "" when a field is blank, unclear, or not selected.
 - If the page is an unfilled template, still return the complete JSON object with every value set to "".
 - Copy handwriting faithfully. Keep Sinhala in Sinhala script, English in Latin script, and preserve digits exactly.
+- Read Form Number only from the blank white box at the extreme top-right of the page, above the red header. Copy its handwritten digits exactly, preserving leading zeroes. If empty or unclear, return "".
 - For Q4 date of birth, read the printed boxes in their shown order: four year digits, two month digits, two day digits. Return it exactly as YYYY / MM / DD. If any date digit is unclear, return "".
 - Return every English alphabetic answer in UPPERCASE. Keep Sinhala checkbox labels unchanged.
 - For the Exam / Class Center, Q11 study section, and Q12 attendance, inspect every option box in its enlarged crop. A tick may extend beyond the box border: count it if its strokes enter or cross the box. Any other ink inside a box (cross, dot, short stroke, partial fill, or scribble) also counts; do not require a conventional tick. Ignore unrelated marks that do not touch a box. If exactly one box is marked, return its printed option; if no boxes or multiple boxes are marked, return "".
@@ -196,6 +198,8 @@ ${JSON.stringify(createEmptyApplicationForm())}`;
           { inlineData: centerCrop },
           { text: 'Enlarged lower choice area (read the labels to distinguish Q10, Q11, and Q12):' },
           { inlineData: lowerChoicesCrop },
+          { text: 'Enlarged Form Number box at the extreme top-right of the page:' },
+          { inlineData: formNumberCrop },
         ],
       },
     ],
